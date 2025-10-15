@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetCare System - Gerenciamento de Pets</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Cropper.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .form-container {
+            transition: all 0.5s ease-in-out;
+        }
+        /* Esconde a barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+        /* Estilos para o modal de upload */
+        #upload-modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        #image-to-crop-container {
+            height: 300px;
+        }
+    </style>
+</head>
+<body class="bg-[#FDF3E1]">
+
+    <div id="app-container" class="max-w-md mx-auto bg-white md:rounded-2xl shadow-lg overflow-hidden h-screen md:h-screen flex flex-col">
+        <!-- PÁGINA DE CARREGAMENTO INICIAL -->
+        <div id="loader-page" class="flex-grow flex flex-col justify-center items-center text-[#4D2B20] p-4">
+            <svg class="animate-spin h-12 w-12 text-[#3B76B8]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-lg font-semibold">A carregar...</p>
+        </div>
+
+        <!-- PÁGINA DE LOGIN -->
+        <div id="login-page" class="hidden flex-grow flex flex-col p-8 justify-center">
+            <div class="text-center mb-10">
+                <h1 class="text-4xl font-bold text-[#4D2B20]">Bem-vindo!</h1>
+                <p class="text-gray-500 mt-2">Faça login para cuidar do seu pet.</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <input type="email" id="login-email" placeholder="Email" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required>
+                <input type="password" id="login-password" placeholder="Senha" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required>
+                <p id="login-error" class="text-red-500 text-sm hidden"></p>
+                <button type="submit" class="w-full bg-[#3B76B8] text-white p-3 rounded-lg font-semibold hover:bg-[#32669e] transition shadow">Entrar</button>
+            </form>
+            <div class="text-center my-6">
+                <a href="#" id="go-to-signup" class="text-[#3B76B8] hover:underline">Não tem uma conta? Cadastre-se</a>
+            </div>
+            <div class="relative flex py-5 items-center">
+                <div class="flex-grow border-t border-gray-300"></div>
+                <span class="flex-shrink mx-4 text-gray-400">ou</span>
+                <div class="flex-grow border-t border-gray-300"></div>
+            </div>
+            <button id="google-login-btn" class="w-full bg-white border border-gray-300 text-gray-700 p-3 rounded-lg font-semibold hover:bg-gray-50 transition flex items-center justify-center shadow">
+                <img src="https://www.google.com/favicon.ico" alt="Google icon" class="w-5 h-5 mr-3">
+                Entrar com o Google
+            </button>
+        </div>
+
+        <!-- PÁGINA DE CADASTRO -->
+        <div id="signup-page" class="hidden flex-grow flex flex-col p-8 justify-center">
+            <div class="text-center mb-10">
+                <h1 class="text-4xl font-bold text-[#4D2B20]">Crie sua Conta</h1>
+                <p class="text-gray-500 mt-2">É rápido e fácil.</p>
+            </div>
+            <form id="signup-form" class="space-y-4">
+                <input type="text" id="signup-name" placeholder="Nome completo" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required>
+                <input type="email" id="signup-email" placeholder="Email" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required>
+                <input type="text" id="signup-cpf" placeholder="CPF (apenas números)" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required pattern="\d{11}">
+                <input type="password" id="signup-password" placeholder="Senha" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required>
+                <input type="password" id="signup-confirm-password" placeholder="Confirme a senha" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] transition" required>
+                <p id="signup-error" class="text-red-500 text-sm hidden"></p>
+                <button type="submit" class="w-full bg-[#3B76B8] text-white p-3 rounded-lg font-semibold hover:bg-[#32669e] transition shadow">Cadastrar</button>
+            </form>
+            <div class="text-center mt-6">
+                <a href="#" id="go-to-login" class="text-[#3B76B8] hover:underline">Já tem uma conta? Faça login</a>
+            </div>
+        </div>
+
+        <!-- APLICAÇÃO PRINCIPAL (DEPOIS DO LOGIN) -->
+        <div id="main-app" class="hidden flex-grow flex flex-col">
+            <main id="app-content" class="flex-grow p-6 overflow-y-auto">
+                <!-- Conteúdo da Home -->
+                <div id="home-content">
+                    <div class="flex justify-between items-center">
+                         <h1 id="welcome-message" class="text-2xl font-bold text-gray-800 flex items-center gap-3">
+                            <img id="welcome-photo" class="w-10 h-10 rounded-full object-cover hidden" src="" alt="Foto de perfil">
+                            <span>Olá, ...</span>
+                        </h1>
+                    </div>
+                    <div class="mt-6 bg-gray-100 p-4 rounded-xl shadow">
+                         <div class="flex justify-between items-center mb-2">
+                             <h2 class="text-lg font-semibold text-gray-700">Meus Pets</h2>
+                             <button id="add-pet-from-home" class="bg-[#3B76B8] text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-[#32669e] transition">+ Adicionar Pet</button>
+                         </div>
+                         <div id="home-pet-list" class="space-y-3">
+                            <!-- Pets do usuário serão inseridos aqui -->
+                            <p class="text-gray-500 text-center py-4">Você ainda não cadastrou nenhum pet.</p>
+                         </div>
+                    </div>
+                    <div class="mt-6">
+                        <h2 class="text-lg font-semibold text-gray-700 mb-2">Localização do Pet</h2>
+                        <div class="w-full h-48 bg-gray-300 rounded-xl flex items-center justify-center text-gray-500">
+                             <!-- Placeholder para a API do Google Maps -->
+                             <p>Mapa com a localização do pet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conteúdo da lista de Pets -->
+                <div id="pets-content" class="hidden">
+                    <div class="flex justify-between items-center">
+                        <h1 class="text-2xl font-bold text-gray-800">Todos os Pets</h1>
+                        <button id="add-pet-from-list" class="bg-[#3B76B8] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#32669e] transition">+ Adicionar</button>
+                    </div>
+                    <div id="all-pets-list" class="mt-6 space-y-4">
+                         <!-- Lista completa de pets será inserida aqui -->
+                         <p class="text-gray-500 text-center py-8">Nenhum pet cadastrado.</p>
+                    </div>
+                </div>
+
+                 <!-- Conteúdo de Adicionar Pet -->
+                 <div id="add-pet-content" class="hidden">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-6">Adicionar Novo Pet</h1>
+                    <form id="add-pet-form" class="space-y-4">
+                        <input type="text" id="pet-name" placeholder="Nome do Pet" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8]" required>
+                        <input type="number" id="pet-weight" placeholder="Peso (kg)" step="0.1" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8]" required>
+                        <input type="text" id="pet-breed" placeholder="Raça" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8]" required>
+                        <input type="number" id="pet-age" placeholder="Idade (anos)" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8]" required>
+                        <select id="pet-type" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3B76B8] bg-white" required>
+                            <option value="" disabled selected>É um cachorro ou gato?</option>
+                            <option value="dog">Cachorro</option>
+                            <option value="cat">Gato</option>
+                        </select>
+                        <p id="add-pet-error" class="text-red-500 text-sm hidden"></p>
+                        <button type="submit" class="w-full bg-[#3B76B8] text-white p-3 rounded-lg font-semibold hover:bg-[#32669e] transition">Adicionar Pet</button>
+                    </form>
+                </div>
+
+
+                <!-- Conteúdo da Conta -->
+                <div id="account-content" class="hidden">
+                     <h1 class="text-2xl font-bold text-gray-800 mb-6">Minha Conta</h1>
+                     <div class="flex flex-col items-center">
+                         <div id="profile-picture-container" class="w-32 h-32 bg-gray-200 rounded-full mb-4 flex items-center justify-center overflow-hidden">
+                            <img id="profile-photo" class="w-full h-full object-cover hidden" src="" alt="Foto de perfil">
+                            <i id="profile-icon" data-lucide="user" class="w-16 h-16 text-gray-400"></i>
+                         </div>
+                         <button id="change-photo-btn" class="text-sm text-[#3B76B8] hover:underline mb-6">Alterar foto</button>
+                         <div id="account-info" class="text-center">
+                             <p class="text-xl font-semibold text-gray-800"></p>
+                             <p class="text-gray-500"></p>
+                         </div>
+                         <button id="logout-btn" class="mt-10 w-full max-w-xs bg-red-500 text-white p-3 rounded-lg font-semibold hover:bg-red-600 transition">Sair da Conta</button>
+                     </div>
+                </div>
+
+            </main>
+
+            <!-- BARRA DE NAVEGAÇÃO INFERIOR -->
+            <nav class="w-full bg-white border-t border-gray-200 grid grid-cols-3 gap-2 p-2">
+                <button data-page="home" class="nav-btn flex flex-col items-center p-2 rounded-lg text-[#3B76B8]">
+                    <i data-lucide="home" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Home</span>
+                </button>
+                <button data-page="pets" class="nav-btn flex flex-col items-center p-2 rounded-lg text-gray-500">
+                    <i data-lucide="paw-print" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Pets</span>
+                </button>
+                <button data-page="account" class="nav-btn flex flex-col items-center p-2 rounded-lg text-gray-500">
+                    <i data-lucide="user-circle" class="w-6 h-6"></i>
+                    <span class="text-xs font-medium">Conta</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+     <!-- MODAL DE UPLOAD DE FOTO -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden">
+        <div id="upload-modal-backdrop" class="absolute inset-0"></div>
+        <div class="relative w-full max-w-md p-4 mx-auto mt-12">
+            <div class="bg-white rounded-lg shadow-xl p-6">
+                <h2 class="text-xl font-semibold text-[#4D2B20] mb-4">Atualizar Foto de Perfil</h2>
+                <div id="image-to-crop-container" class="mb-4 bg-gray-100">
+                    <img id="image-to-crop" src="">
+                </div>
+                 <input type="file" id="image-input" accept="image/*" class="mb-4 text-sm">
+                 <div id="upload-loader" class="hidden text-center mb-4">
+                    <svg class="animate-spin h-8 w-8 text-[#3B76B8] mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="text-sm text-gray-500 mt-2">A enviar...</p>
+                 </div>
+                <div class="flex justify-end gap-3">
+                    <button id="cancel-upload-btn" class="px-4 py-2 text-gray-600 bg-gray-200 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    <button id="save-photo-btn" class="px-4 py-2 text-white bg-[#3B76B8] rounded-lg hover:bg-[#32669e]">Salvar Foto</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        lucide.createIcons();
+    </script>
+    
+    <!-- Cropper.js SCRIPT -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+
+    <script type="module">
+        // Importações do Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signInWithRedirect,
+            getRedirectResult,
+            GoogleAuthProvider, 
+            signOut, 
+            onAuthStateChanged,
+            sendEmailVerification
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            getDoc,
+            collection,
+            addDoc,
+            query,
+            where,
+            getDocs,
+            onSnapshot,
+            updateDoc
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import {
+            getStorage,
+            ref,
+            uploadString,
+            getDownloadURL
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // Variáveis globais para Firebase
+        let app, auth, db, storage;
+        
+        // Elementos da UI
+        const loaderPage = document.getElementById('loader-page');
+        const loginPage = document.getElementById('login-page');
+        const signupPage = document.getElementById('signup-page');
+        const mainApp = document.getElementById('main-app');
+        const uploadModal = document.getElementById('upload-modal');
+        const appContent = {
+            home: document.getElementById('home-content'),
+            pets: document.getElementById('pets-content'),
+            account: document.getElementById('account-content'),
+            addPet: document.getElementById('add-pet-content'),
+        };
+
+        const navButtons = document.querySelectorAll('.nav-btn');
+        let currentUserData = null;
+        let petsUnsubscribe = null;
+        let cropper = null;
+
+        // --- FUNÇÕES DE NAVEGAÇÃO ---
+        const showPage = (pageId) => {
+            loaderPage.classList.add('hidden');
+            loginPage.classList.add('hidden');
+            signupPage.classList.add('hidden');
+            mainApp.classList.add('hidden');
+            
+            if (pageId === 'login') loginPage.classList.remove('hidden');
+            else if (pageId === 'signup') signupPage.classList.remove('hidden');
+            else if (pageId === 'app') mainApp.classList.remove('hidden');
+        };
+
+        const showContent = (contentId) => {
+            Object.values(appContent).forEach(content => content.classList.add('hidden'));
+            if(appContent[contentId]) {
+                appContent[contentId].classList.remove('hidden');
+            }
+            
+            navButtons.forEach(btn => {
+                if (btn.dataset.page === contentId) {
+                    btn.classList.remove('text-gray-500');
+                    btn.classList.add('text-[#3B76B8]');
+                } else {
+                    btn.classList.remove('text-[#3B76B8]');
+                    btn.classList.add('text-gray-500');
+                }
+            });
+        };
+
+        // --- LÓGICA DE AUTENTICAÇÃO ---
+        function setupAuthListener() {
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    const userDocRef = doc(db, "public/data/users", user.uid);
+                    const userDocSnap = await getDoc(userDocRef);
+
+                    if (userDocSnap.exists()) {
+                        currentUserData = userDocSnap.data();
+                        setupUIForLoggedInUser(currentUserData);
+                        listenToPets(user.uid);
+                        showPage('app');
+                        showContent('home');
+                    } else {
+                        const isGoogleUser = user.providerData.some(provider => provider.providerId === 'google.com');
+                        if (isGoogleUser) {
+                             const newUser = {
+                                name: user.displayName || 'Novo Utilizador',
+                                email: user.email,
+                                cpf: null,
+                                photoURL: user.photoURL 
+                            };
+                            await setDoc(userDocRef, newUser);
+                            currentUserData = newUser;
+                            setupUIForLoggedInUser(currentUserData);
+                            listenToPets(user.uid);
+                            showPage('app');
+                            showContent('home');
+                        }
+                    }
+                } else {
+                    currentUserData = null;
+                    if(petsUnsubscribe) petsUnsubscribe();
+                    showPage('login');
+                }
+            });
+        }
+        
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const errorElement = document.getElementById('login-error');
+            errorElement.className = "text-red-500 text-sm"; 
+            errorElement.classList.add('hidden');
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                if (!userCredential.user.emailVerified) {
+                    errorElement.innerHTML = "Verifique o seu email para continuar.";
+                    errorElement.classList.remove('hidden');
+                    await signOut(auth);
+                }
+            } catch (error) {
+                 errorElement.textContent = "Email ou senha inválidos.";
+                 errorElement.classList.remove('hidden');
+            }
+        });
+        
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const cpf = document.getElementById('signup-cpf').value.replace(/\D/g, '');
+            const password = document.getElementById('signup-password').value;
+            const confirmPassword = document.getElementById('signup-confirm-password').value;
+            const errorElement = document.getElementById('signup-error');
+
+            errorElement.classList.add('hidden');
+
+            if(password !== confirmPassword) {
+                errorElement.textContent = "As senhas não coincidem.";
+                errorElement.classList.remove('hidden');
+                return;
+            }
+            
+            if(cpf.length !== 11) {
+                errorElement.textContent = "CPF inválido. Deve conter 11 dígitos.";
+                errorElement.classList.remove('hidden');
+                return;
+            }
+
+            const q = query(collection(db, "public/data/users"), where("cpf", "==", cpf));
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                errorElement.textContent = "Este CPF já está cadastrado.";
+                errorElement.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                await sendEmailVerification(user);
+
+                await setDoc(doc(db, "public/data/users", user.uid), {
+                    name: name,
+                    email: email,
+                    cpf: cpf,
+                    photoURL: null
+                });
+                
+                await signOut(auth);
+
+                document.getElementById('signup-form').reset();
+                showPage('login');
+                const loginMessage = document.getElementById('login-error');
+                loginMessage.textContent = "Cadastro realizado! Verifique seu email para ativar a conta.";
+                loginMessage.className = "text-green-600 text-sm";
+                loginMessage.classList.remove('hidden');
+
+            } catch(error) {
+                 if (error.code === 'auth/email-already-in-use') {
+                    errorElement.textContent = "Este email já está em uso.";
+                } else {
+                    errorElement.textContent = "Ocorreu um erro ao cadastrar.";
+                }
+                errorElement.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('google-login-btn').addEventListener('click', () => {
+             const provider = new GoogleAuthProvider();
+             signInWithRedirect(auth, provider);
+        });
+        
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            signOut(auth);
+        });
+
+        // --- LÓGICA DO APP PRINCIPAL ---
+        function setupUIForLoggedInUser(userData) {
+            const welcomeName = userData.name ? userData.name.split(' ')[0] : 'Utilizador';
+            document.querySelector('#welcome-message span').textContent = `Olá, ${welcomeName}`;
+            
+            const accountInfo = document.getElementById('account-info');
+            accountInfo.children[0].textContent = userData.name || 'Nome não definido';
+            accountInfo.children[1].textContent = userData.email || 'Email não definido';
+            
+            const profilePhoto = document.getElementById('profile-photo');
+            const profileIcon = document.getElementById('profile-icon');
+            const welcomePhoto = document.getElementById('welcome-photo');
+
+            if (userData.photoURL) {
+                profilePhoto.src = userData.photoURL;
+                welcomePhoto.src = userData.photoURL;
+                profilePhoto.classList.remove('hidden');
+                welcomePhoto.classList.remove('hidden');
+                profileIcon.classList.add('hidden');
+            } else {
+                profilePhoto.classList.add('hidden');
+                welcomePhoto.classList.add('hidden');
+                profileIcon.classList.remove('hidden');
+            }
+        }
+        
+        function listenToPets(userId) {
+            if(petsUnsubscribe) petsUnsubscribe();
+            const petsColRef = collection(db, "public/data/users", userId, "pets");
+            petsUnsubscribe = onSnapshot(petsColRef, (snapshot) => {
+                const pets = [];
+                snapshot.forEach(doc => {
+                    pets.push({ id: doc.id, ...doc.data() });
+                });
+                renderPets(pets);
+            });
+        }
+        
+        function renderPets(pets) {
+            const homePetList = document.getElementById('home-pet-list');
+            const allPetsList = document.getElementById('all-pets-list');
+            homePetList.innerHTML = '';
+            allPetsList.innerHTML = '';
+
+            if (pets.length === 0) {
+                homePetList.innerHTML = '<p class="text-gray-500 text-center py-4">Você ainda não cadastrou nenhum pet.</p>';
+                allPetsList.innerHTML = '<p class="text-gray-500 text-center py-8">Nenhum pet cadastrado.</p>';
+                return;
+            }
+
+            pets.slice(0, 3).forEach(pet => {
+                const petElement = createPetElement(pet, true);
+                homePetList.appendChild(petElement);
+            });
+
+             pets.forEach(pet => {
+                const petElement = createPetElement(pet, false);
+                allPetsList.appendChild(petElement);
+            });
+        }
+
+        function createPetElement(pet, isCompact) {
+            const div = document.createElement('div');
+            div.className = 'bg-white p-4 rounded-lg shadow-sm border border-gray-200 cursor-pointer hover:shadow-md transition';
+            
+            const icon = pet.type === 'dog' 
+                ? `<i data-lucide="dog" class="w-8 h-8 text-[#D18C58]"></i>` 
+                : `<i data-lucide="cat" class="w-8 h-8 text-[#3B76B8]"></i>`;
+            
+            let details = `
+                <p class="text-sm text-gray-600">Raça: ${pet.breed}</p>
+                <p class="text-sm text-gray-600">Idade: ${pet.age} anos</p>
+                <p class="text-sm text-gray-600">Peso: ${pet.weight} kg</p>
+            `;
+            if (isCompact) {
+                details = `<p class="text-sm text-gray-500">${pet.breed}</p>`;
+            }
+
+            div.innerHTML = `
+                <div class="flex items-center space-x-4">
+                    <div class="p-2 bg-gray-100 rounded-full">${icon}</div>
+                    <div class="flex-grow">
+                        <h3 class="font-bold text-lg text-gray-800">${pet.name}</h3>
+                        ${details}
+                    </div>
+                </div>
+            `;
+            
+            lucide.createIcons();
+            return div;
+        }
+
+        document.getElementById('add-pet-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!auth.currentUser) return;
+
+            const pet = {
+                name: document.getElementById('pet-name').value,
+                weight: parseFloat(document.getElementById('pet-weight').value),
+                breed: document.getElementById('pet-breed').value,
+                age: parseInt(document.getElementById('pet-age').value),
+                type: document.getElementById('pet-type').value,
+            };
+
+            try {
+                const petsColRef = collection(db, "public/data/users", auth.currentUser.uid, "pets");
+                await addDoc(petsColRef, pet);
+                document.getElementById('add-pet-form').reset();
+                showContent('pets');
+            } catch(error) {
+                console.error("Erro ao adicionar pet:", error);
+                document.getElementById('add-pet-error').textContent = 'Erro ao adicionar pet. Tente novamente.';
+                document.getElementById('add-pet-error').classList.remove('hidden');
+            }
+        });
+
+        // --- LÓGICA DE UPLOAD DE FOTO ---
+        const changePhotoBtn = document.getElementById('change-photo-btn');
+        const cancelUploadBtn = document.getElementById('cancel-upload-btn');
+        const savePhotoBtn = document.getElementById('save-photo-btn');
+        const imageInput = document.getElementById('image-input');
+        const imageToCrop = document.getElementById('image-to-crop');
+
+        changePhotoBtn.addEventListener('click', () => {
+            uploadModal.classList.remove('hidden');
+        });
+
+        function closeUploadModal() {
+            uploadModal.classList.add('hidden');
+            imageInput.value = '';
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+        }
+
+        cancelUploadBtn.addEventListener('click', closeUploadModal);
+        document.getElementById('upload-modal-backdrop').addEventListener('click', closeUploadModal);
+
+        imageInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    imageToCrop.src = reader.result;
+                    if (cropper) {
+                        cropper.destroy();
+                    }
+                    cropper = new Cropper(imageToCrop, {
+                        aspectRatio: 1,
+                        viewMode: 1,
+                        background: false,
+                        responsive: true,
+                        restore: true,
+                        checkOrientation: true,
+                        movable: true,
+                        zoomable: true,
+                    });
+                };
+                reader.readAsDataURL(files[0]);
+            }
+        });
+        
+        savePhotoBtn.addEventListener('click', async () => {
+            if (!cropper || !auth.currentUser) return;
+            
+            document.getElementById('upload-loader').classList.remove('hidden');
+            savePhotoBtn.disabled = true;
+
+            const canvas = cropper.getCroppedCanvas({
+                width: 256,
+                height: 256,
+            });
+
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            const storageRef = ref(storage, `profile_pictures/${auth.currentUser.uid}.jpg`);
+            
+            try {
+                await uploadString(storageRef, dataUrl, 'data_url');
+                const downloadURL = await getDownloadURL(storageRef);
+                const userDocRef = doc(db, "public/data/users", auth.currentUser.uid);
+                await updateDoc(userDocRef, {
+                    photoURL: downloadURL
+                });
+
+                // Atualiza a UI imediatamente
+                document.getElementById('profile-photo').src = downloadURL;
+                document.getElementById('welcome-photo').src = downloadURL;
+                document.getElementById('profile-photo').classList.remove('hidden');
+                document.getElementById('welcome-photo').classList.remove('hidden');
+                document.getElementById('profile-icon').classList.add('hidden');
+                
+            } catch(error) {
+                console.error("Erro ao salvar a foto:", error);
+            } finally {
+                document.getElementById('upload-loader').classList.add('hidden');
+                savePhotoBtn.disabled = false;
+                closeUploadModal();
+            }
+        });
+
+        // --- NAVEGAÇÃO INTERNA ---
+        document.getElementById('go-to-signup').addEventListener('click', (e) => { 
+            e.preventDefault(); 
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-form').reset();
+            showPage('signup'); 
+        });
+        document.getElementById('go-to-login').addEventListener('click', (e) => { 
+            e.preventDefault(); 
+            document.getElementById('signup-error').classList.add('hidden');
+            document.getElementById('signup-form').reset();
+            showPage('login'); 
+        });
+        
+        navButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                showContent(button.dataset.page);
+            });
+        });
+        
+        document.getElementById('add-pet-from-home').addEventListener('click', () => showContent('addPet'));
+        document.getElementById('add-pet-from-list').addEventListener('click', () => showContent('addPet'));
+
+        // --- INICIALIZAÇÃO DO APP ---
+        function initApp() {
+        
+              const firebaseConfig = {
+                apiKey: "AIzaSyBH6Acw6vLL0Q1vWMrkzfyPdKBb7Y6U_GY",
+                authDomain: "patrulha-animal.firebaseapp.com",
+                projectId: "patrulha-animal",
+                storageBucket: "patrulha-animal.appspot.com",
+                messagingSenderId: "749752552889",
+                appId: "1:749752552889:web:fe9f8e7cc344000b687a68"
+              };
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                storage = getStorage(app);
+                
+                getRedirectResult(auth)
+                    .catch((error) => {
+                        console.error("Erro ao obter resultado do redirecionamento:", error);
+                    })
+                    .finally(() => {
+                        setupAuthListener(); 
+                    });
+            } catch (e) {
+                console.error("Erro na inicialização do Firebase:", e);
+                loaderPage.innerHTML = '<p class="text-red-500 font-semibold">Erro ao conectar ao servidor.</p>';
+            }
+        }
+
+        initApp();
+
+    </script>
+</body>
+</html>
+
